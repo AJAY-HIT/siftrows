@@ -8,7 +8,23 @@ A local Python library and command-line tool for auditing tabular data before tr
 
 **Try the [sample CSV](https://github.com/AJAY-HIT/siftrows/blob/main/examples/inspections.csv).** Its quality score is 90.58, but a feature copies every target label. The copy would make a model look better than it is. Review individual findings before trusting a score.
 
-## Install from source
+## Install the GitHub release
+
+Use Python 3.10 or newer in a fresh virtual environment. This command installs [v0.1.0](https://github.com/AJAY-HIT/siftrows/releases/tag/v0.1.0) directly from GitHub.
+
+```sh
+python -m pip install https://github.com/AJAY-HIT/siftrows/releases/download/v0.1.0/siftrows-0.1.0-py3-none-any.whl
+```
+
+With a local CSV, replace `inspections.csv` and `fault` with your filename and label column. Omit `--target fault` for unlabeled data.
+
+```sh
+python -m siftrows inspections.csv --target fault -o report.html
+```
+
+Which finding changed what you would do next? [Share feedback](https://github.com/AJAY-HIT/siftrows/issues/new?template=feedback.yml) with a made-up example. Keep your original data and reports private.
+
+## Run the sample from source
 
 Use Python 3.10 or newer, preferably in a fresh virtual environment. The commands below run from the repository root. No PyPI listing is required.
 
@@ -36,6 +52,42 @@ report.export_pdf("review.pdf")
 ```
 
 A pandas DataFrame is also accepted. The API export methods write the supplied path directly. Use a separate output path. The CLI requires `--force` to replace an existing report and rejects input-file aliases.
+
+## Experiment with 4,800 simulated inspections
+
+[Bearing Lab](https://github.com/AJAY-HIT/predictive-maintenance-industrial-machinery) generates sensor readings for 100 fictional machines. Try adding the answer to the model inputs by mistake. Will the score change?
+
+With SiftRows installed, run these commands in a new directory using Python 3.12. The checkout pins the simulator version for this experiment.
+
+```sh
+git clone https://github.com/AJAY-HIT/predictive-maintenance-industrial-machinery.git
+cd predictive-maintenance-industrial-machinery
+git checkout --detach df7066f27bcf0e3135b250e29e4fa71715facab5
+python -m pip install -r requirements.txt
+```
+
+Run this Python snippet from the simulator directory. It works in memory and leaves the training code unchanged.
+
+```python
+import pandas as pd
+from app import generate
+from siftrows import analyze
+
+readings, labels, _ = generate(seed=42)
+data = pd.DataFrame(readings, columns=["vibration", "temperature", "load", "hours"])
+data["fault"] = labels
+for case, frame in [("original", data), ("copied", data.assign(fault_copy=labels))]:
+    audit = analyze(frame, target="fault")
+    copies = [f["columns"] for f in audit.findings if f["check"] == "Target copy"]
+    print(case, len(frame), audit.score, copies)
+```
+
+```text
+original 4800 100.0 []
+copied 4800 100.0 [['fault_copy', 'fault']]
+```
+
+Both tables have complete, unique rows. Only the second has a column that gives away the answer. The snippet filters the findings to show exact copies. Review the full report for other warnings and check that each feature is available when making predictions.
 
 ## Checks and interpretation
 

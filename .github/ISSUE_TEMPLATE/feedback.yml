@@ -1,0 +1,30 @@
+name: Field feedback
+description: Tell us which checks helped or were confusing.
+body:
+  - type: markdown
+    attributes:
+      value: "This issue is public. Keep data, reports, screenshots and confidential column names private. Use invented examples only. See SECURITY.md for security concerns."
+  - type: dropdown
+    id: context
+    attributes:
+      label: What did you try?
+      options:
+        - Interactive walkthrough
+        - Sample CSV
+        - My own CSV
+        - Python DataFrame
+        - Bearing Lab experiment
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Which result was helpful or confusing?
+      description: What were you trying to check, and what did you decide to do next?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would make this easier?
+      description: If a warning was unclear, suggest wording you would understand.
