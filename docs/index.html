@@ -28,11 +28,11 @@ footer{margin:44px 0;padding-top:18px;border-top:1px solid #d6ded9}
 <label><input id="copy" type="checkbox">Exclude the copied label from training</label>
 <p id="warning" aria-live="polite">Leakage risk remains. The fault_copy feature contains the correct answer.</p>
 <p>The score uses the original seven-column audit table. Feature selection is separate. Nothing is uploaded.</p></article></section>
-<h2 id="install">Run your first audit</h2><p>Use Python 3.10+ in a fresh virtual environment. Clone the project, install it and open the generated report.html file.</p>
-<pre><code>git clone https://github.com/AJAY-HIT/siftrows.git
-cd siftrows
-python -m pip install .
-siftrows examples/inspections.csv --target fault -o report.html</code></pre>
+<h2 id="install">Run your first audit</h2>
+<p>Install <a href="https://pypi.org/project/siftrows/0.1.0/">SiftRows from PyPI</a> in a fresh Python 3.10+ virtual environment.</p>
+<pre><code>python -m pip install siftrows==0.1.0</code></pre>
+<p>Save the <a href="https://raw.githubusercontent.com/AJAY-HIT/siftrows/v0.1.0/examples/inspections.csv">sample inspections.csv</a> in your working directory. Run the command below and open <code>report.html</code>.</p>
+<pre><code>python -m siftrows inspections.csv --target fault -o report.html</code></pre>
 <h2>Review the results</h2>
 <p>Check for a target copy before interpreting correlations. Review flagged records in your own environment. Outliers can be valid observations. Inspect training and test splits for repeated rows or shared entities.</p>
 <p>Add <code>-o report.pdf -o report.json</code> for printable and machine-readable results. Use <code>--fail-on-findings</code> for a strict automated check.</p>

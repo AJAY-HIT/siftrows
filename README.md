@@ -8,15 +8,15 @@ A local Python library and command-line tool for auditing tabular data before tr
 
 **Try the [sample CSV](https://github.com/AJAY-HIT/siftrows/blob/main/examples/inspections.csv).** Its quality score is 90.58, but a feature copies every target label. The copy would make a model look better than it is. Review individual findings before trusting a score.
 
-## Install the GitHub release
+## Install from PyPI
 
-Use Python 3.10 or newer in a fresh virtual environment. This command installs [v0.1.0](https://github.com/AJAY-HIT/siftrows/releases/tag/v0.1.0) directly from GitHub.
+Use Python 3.10 or newer in a fresh virtual environment. Install [SiftRows 0.1.0](https://pypi.org/project/siftrows/0.1.0/) from PyPI.
 
 ```sh
-python -m pip install https://github.com/AJAY-HIT/siftrows/releases/download/v0.1.0/siftrows-0.1.0-py3-none-any.whl
+python -m pip install siftrows==0.1.0
 ```
 
-With a local CSV, replace `inspections.csv` and `fault` with your filename and label column. Omit `--target fault` for unlabeled data.
+Save the [example inspections.csv](https://raw.githubusercontent.com/AJAY-HIT/siftrows/v0.1.0/examples/inspections.csv) in your working directory. For your own CSV, replace `inspections.csv` and `fault` with your filename and label column. Omit `--target fault` for unlabeled data.
 
 ```sh
 python -m siftrows inspections.csv --target fault -o report.html
@@ -26,7 +26,7 @@ Which finding changed what you would do next? [Share feedback](https://github.co
 
 ## Run the sample from source
 
-Use Python 3.10 or newer, preferably in a fresh virtual environment. The commands below run from the repository root. No PyPI listing is required.
+Use Python 3.10 or newer, preferably in a fresh virtual environment. The commands below clone and install the development version. The [GitHub release](https://github.com/AJAY-HIT/siftrows/releases/tag/v0.1.0) also includes the original distributions and their checksums.
 
 ```sh
 git clone https://github.com/AJAY-HIT/siftrows.git
