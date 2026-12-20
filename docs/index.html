@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiftRows · Before you train</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#143538;font:16px/1.6 system-ui,sans-serif}main,nav{margin:auto;width:min(1080px,91%)}
+nav{display:flex;justify-content:space-between;align-items:center;padding:23px 0;border-bottom:1px solid #d6ded9}nav b{font-size:24px;letter-spacing:-1px}
+a{color:#105c51;font-weight:650;text-underline-offset:4px}section{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;margin:65px 0;align-items:center}
+small{color:#176b55;font-size:12px;letter-spacing:1.8px;font-weight:700}
+h1{font:normal clamp(40px,5.4vw,72px)/1.03 Georgia,serif;letter-spacing:-.05em;margin:18px 0}
+p{color:#475c5e;max-width:61ch}
+.cta{display:inline-block;background:#165748;color:white;text-decoration:none;border-radius:10px;padding:13px 17px;margin:8px 18px 8px 0}
+article{background:#fff;border:1px solid #d9e1df;padding:27px;border-radius:20px;box-shadow:0 12px 48px #153d3e09}strong{display:block;font-size:46px;letter-spacing:-2px}
+label{display:flex;gap:10px;align-items:center;margin:12px 0;cursor:pointer}input{width:18px;height:18px;accent-color:#165748}
+#warning{padding:13px;border-radius:8px;background:#fff1e2;color:#883910;font-size:14px}
+pre{overflow:auto;background:#133739;color:#ddf9e6;padding:22px;border-radius:12px;font-size:14px}
+footer{margin:44px 0;padding-top:18px;border-top:1px solid #d6ded9}
+@media(max-width:760px){section{grid-template-columns:1fr;margin:30px 0;gap:22px}article{padding:20px}}
+</style></head>
+<body><nav><b>SiftRows</b><a href="https://github.com/AJAY-HIT/siftrows">View on GitHub ↗</a></nav>
+<main><section><div><small>LOCAL DATASET AUDITS · PYTHON</small><h1>Find the answer hiding in your features.</h1>
+<p>A dataset can score 100 for completeness and uniqueness while leaking the target. Try fixing the simulated defects one at a time to see why both checks matter.</p>
+<a class="cta" href="report.html">Read the sample audit →</a><a href="#install">Install locally</a></div>
+<article><small>INTERACTIVE EXAMPLE · 12 ROWS</small>
+<strong id="score" aria-live="polite">90.58 / 100</strong>
+<p>Mark the repairs you have made in this fictional dataset.</p>
+<label><input id="blank" type="checkbox">Fill the one missing value</label>
+<label><input id="dup" type="checkbox">Replace the duplicate with a unique row</label>
+<label><input id="copy" type="checkbox">Exclude the copied label from training</label>
+<p id="warning" aria-live="polite">Leakage risk remains. The fault_copy feature contains the correct answer.</p>
+<p>The score uses the original seven-column audit table. Feature selection is separate. Nothing is uploaded.</p></article></section>
+<h2 id="install">Run your first audit</h2><p>Use Python 3.10+ in a fresh virtual environment. Clone the project, install it and open the generated report.html file.</p>
+<pre><code>git clone https://github.com/AJAY-HIT/siftrows.git
+cd siftrows
+python -m pip install .
+siftrows examples/inspections.csv --target fault -o report.html</code></pre>
+<h2>Review the results</h2>
+<p>Check for a target copy before interpreting correlations. Review flagged records in your own environment. Outliers can be valid observations. Inspect training and test splits for repeated rows or shared entities.</p>
+<p>Add <code>-o report.pdf -o report.json</code> for printable and machine-readable results. Use <code>--fail-on-findings</code> for a strict automated check.</p>
+<footer><a href="https://github.com/AJAY-HIT/siftrows/issues/new/choose">Report a problem</a> · <a href="https://github.com/AJAY-HIT/siftrows/blob/main/CONTRIBUTING.md">Contribute</a></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+document.addEventListener('change',()=>{
+ const score=100*(1-(el('blank').checked?0:1)/84)*(1-(el('dup').checked?0:1)/12);
+ el('score').textContent=score.toFixed(2)+' / 100';
+ const fixed=el('copy').checked;
+ el('warning').textContent=fixed?'Known copy excluded. Check feature timing for other leaks.':'Leakage risk remains. The fault_copy feature contains the correct answer.';
+ el('warning').style.background=fixed?'#e0f3e8':'#fff1e2';
+ el('warning').style.color=fixed?'#165748':'#883910';
+});
+</script></body></html>

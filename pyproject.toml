@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "siftrows"
+version = "0.1.0"
+description = "Audit local CSV datasets for training-data problems and export aggregate reports."
+readme = "README.md"
+authors = [{name = "AJAY-HIT"}]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24,<3", "pandas>=2.0,<4", "reportlab>=4,<5"]
+keywords = ["data-quality", "csv", "machine-learning", "profiling", "data-validation"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Information Analysis"
+]
+
+[project.scripts]
+siftrows = "siftrows.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/AJAY-HIT/siftrows"
+Issues = "https://github.com/AJAY-HIT/siftrows/issues"
+Source = "https://github.com/AJAY-HIT/siftrows"
+Changelog = "https://github.com/AJAY-HIT/siftrows/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]

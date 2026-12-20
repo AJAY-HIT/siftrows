@@ -1,0 +1,13 @@
+machine,temperature,vibration,load,zone,fault,fault_copy
+A01,42,0.8,35,north,no,no
+A02,45,1.1,47,north,no,no
+A03,43,1.3,52,north,no,no
+A04,48,1.2,43,north,no,no
+A05,47,1.4,48,north,no,no
+A06,44,,56,north,no,no
+A07,48,1.1,42,north,no,no
+A08,46,1.2,36,north,no,no
+A09,43,1.5,57,north,no,no
+A10,47,1.7,63,north,no,no
+A10,47,1.7,63,north,no,no
+A11,96,8.9,89,north,yes,yes

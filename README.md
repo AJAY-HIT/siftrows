@@ -1,2 +1,62 @@
-# siftrows
-A local Python and CLI tool for auditing CSV datasets before model training. Find missing values, duplicates, outliers and leakage risks. Export HTML, PDF or JSON.
+# SiftRows
+
+[![Tests](https://github.com/AJAY-HIT/siftrows/actions/workflows/check.yml/badge.svg)](https://github.com/AJAY-HIT/siftrows/actions/workflows/check.yml)
+
+A local Python library and command-line tool for auditing tabular data before training a model. Inspect a UTF-8 CSV or pandas DataFrame, get a review queue, and export aggregate HTML, JSON and PDF reports. SiftRows neither changes the source data nor sends it to a service.
+
+**Try the [sample CSV](https://github.com/AJAY-HIT/siftrows/blob/main/examples/inspections.csv).** Its quality score is 90.58, but a feature copies every target label. The copy would make a model look better than it is. Review individual findings before trusting a score.
+
+## Install from source
+
+Use Python 3.10 or newer, preferably in a fresh virtual environment. The commands below run from the repository root. No PyPI listing is required.
+
+```sh
+git clone https://github.com/AJAY-HIT/siftrows.git
+cd siftrows
+python -m pip install .
+python -m siftrows examples/inspections.csv --target fault -o report.html -o report.pdf -o report.json
+```
+
+The sample contains 12 rows, one missing cell, one repeated row and a copied target. Open report.html to compare columns. Remove fault_copy from your model inputs and investigate why it entered the dataset. A correlation flag alone cannot establish leakage.
+
+## Python API
+
+```python
+from siftrows import analyze
+
+report = analyze("examples/inspections.csv", target="fault", correlation=0.95, imbalance=0.90)
+print(report.score)
+for issue in report.findings:
+    print(issue["check"], issue["columns"], issue["detail"])
+report.export_html("review.html")
+report.export_json("review.json")
+report.export_pdf("review.pdf")
+```
+
+A pandas DataFrame is also accepted. The API export methods write the supplied path directly. Use a separate output path. The CLI requires `--force` to replace an existing report and rejects input-file aliases.
+
+## Checks and interpretation
+
+| Check | How to read it |
+| --- | --- |
+| Missing values | Empty or whitespace-only cells and pandas nulls. Literal strings such as NA are retained. |
+| Duplicate rows | Repeated rows after trimming surrounding whitespace and converting values to strings. Leading zeros in CSV identifiers remain distinct. |
+| Mixed or constant columns | Numeric and text values together, or a single nonmissing value. |
+| IQR outliers | Finite numeric features with at least four observations, outside the 1.5×IQR fences. Some legitimate rare values will be flagged. |
+| Correlated features | Absolute Pearson correlation at least 0.95 by default, with at least three jointly observed values. |
+| Potential target leakage | Exact copies of a varying target, or numeric relationships above the correlation threshold. Inspect feature availability at prediction time. |
+| Class imbalance | The largest class reaches 90% of labeled rows by default. Use a classification label as the optional target. |
+
+**Score** = 100 × (1 − missing cells / total cells) × (1 − duplicate rows / total rows). This measures completeness and row uniqueness only. A perfect score can still hide leakage or bias.
+
+## Automation
+
+Use `siftrows input.csv --fail-on-findings -o audit.json`. Exit codes are 0 for success, 1 when the flag is set and a finding exists, and 2 for invalid input or file errors. For a selective policy, inspect report.findings in Python instead of failing on every warning.
+
+## Scope
+
+The complete file must fit in memory. Pairwise correlations use memory quadratic in numeric column count. Use trusted, well-formed comma-separated inputs. Embedded newlines and quoted commas are supported. Blank headers, duplicate headers and ragged rows are rejected. HTML and JSON retain Unicode names. The PDF uses standard fonts and may not display all scripts. Reports omit raw rows, but column names and summary counts can be sensitive.
+
+## Development
+
+Run `python -m pip install -e .` and `python -m unittest discover -s tests -v`. See the [contribution guide](https://github.com/AJAY-HIT/siftrows/blob/main/CONTRIBUTING.md), [security policy](https://github.com/AJAY-HIT/siftrows/blob/main/SECURITY.md) and [MIT license](https://github.com/AJAY-HIT/siftrows/blob/main/LICENSE). Bug reports should contain invented data only.

@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiftRows · Dataset audit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#192b40;font:16px/1.5 system-ui}
+main{max-width:1040px;width:92%;margin:40px auto}small{color:#12645b;letter-spacing:.15em;font-weight:750}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.05em;margin:6px 0 22px}h2{letter-spacing:-.03em}
+section,article{padding:18px;background:white;border-radius:14px;border:1px solid #dce2e9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+article{font-size:14px;color:#435669}article b{display:block;font-size:28px;color:#10655f}
+p{margin:6px 0;color:#506275}.note{font-size:14px;margin-bottom:28px}
+table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:11px;border-bottom:1px solid #e4e9ee}
+section{overflow:auto}td{white-space:nowrap}meter{width:95px}li{margin:14px 0;break-inside:avoid}
+code{color:#88401e;overflow-wrap:anywhere}ul{padding-left:22px}a{color:#11645d}
+</style><main><small>SIFTROWS / DATA QUALITY</small><h1>Dataset audit</h1><div class="grid"><article>Rows<b>12</b></article><article>Columns<b>7</b></article><article>Missing cells<b>1</b></article><article>Duplicate rows<b>1</b></article><article>Quality / 100<b>90.58</b></article></div>
+<p class="note">Score = 100 × complete cell fraction × nonduplicate row fraction.
+Other warnings are separate checks. This is not a model accuracy estimate.</p>
+<h2>Column profile</h2><section><table><thead><tr><th>Column</th><th>Type</th>
+<th>Missing</th><th>Distinct</th><th>IQR flags</th></tr></thead><tbody><tr><th>machine</th><td>text</td>
+              <td><meter value="0.0" min="0" max="100"></meter> 0.0%</td>
+              <td>11</td><td>0</td></tr><tr><th>temperature</th><td>numeric</td>
+              <td><meter value="0.0" min="0" max="100"></meter> 0.0%</td>
+              <td>8</td><td>1</td></tr><tr><th>vibration</th><td>numeric</td>
+              <td><meter value="8.333333333333334" min="0" max="100"></meter> 8.3%</td>
+              <td>8</td><td>1</td></tr><tr><th>load</th><td>numeric</td>
+              <td><meter value="0.0" min="0" max="100"></meter> 0.0%</td>
+              <td>11</td><td>1</td></tr><tr><th>zone</th><td>text</td>
+              <td><meter value="0.0" min="0" max="100"></meter> 0.0%</td>
+              <td>1</td><td>0</td></tr><tr><th>fault</th><td>text</td>
+              <td><meter value="0.0" min="0" max="100"></meter> 0.0%</td>
+              <td>2</td><td>0</td></tr><tr><th>fault_copy</th><td>text</td>
+              <td><meter value="0.0" min="0" max="100"></meter> 0.0%</td>
+              <td>2</td><td>0</td></tr></tbody></table></section>
+<h2>Review queue (9)</h2><section><ul><li><b>Duplicate rows</b> <code></code><p>1 repeat an earlier row. Check before splitting.</p></li><li><b>IQR outliers</b> <code>temperature</code><p>1 outside 1.5 IQR fences. Review before removal.</p></li><li><b>Missing values</b> <code>vibration</code><p>1 of 12 cells are blank or missing.</p></li><li><b>IQR outliers</b> <code>vibration</code><p>1 outside 1.5 IQR fences. Review before removal.</p></li><li><b>IQR outliers</b> <code>load</code><p>1 outside 1.5 IQR fences. Review before removal.</p></li><li><b>Constant</b> <code>zone</code><p>Only one distinct nonmissing value.</p></li><li><b>Class imbalance</b> <code>fault</code><p>Largest class is 91.7% of labeled rows.</p></li><li><b>Target copy</b> <code>fault_copy · fault</code><p>Exact label copy. Exclude from candidate features.</p></li><li><b>Correlated pair</b> <code>temperature · vibration</code><p>Pearson r = 0.989. Check timing and provenance.</p></li></ul></section>
+<p class="note">Generated locally with <a href="https://github.com/AJAY-HIT/siftrows">SiftRows</a>.
+Column names appear in this report. Review before sharing.</p></main></html>
