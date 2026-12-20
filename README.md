@@ -4,6 +4,8 @@
 
 A local Python library and command-line tool for auditing tabular data before training a model. Inspect a UTF-8 CSV or pandas DataFrame, get a review queue, and export aggregate HTML, JSON and PDF reports. SiftRows neither changes the source data nor sends it to a service.
 
+[Interactive walkthrough](https://ajay-hit.github.io/siftrows/) · [View the sample audit](https://ajay-hit.github.io/siftrows/report.html)
+
 **Try the [sample CSV](https://github.com/AJAY-HIT/siftrows/blob/main/examples/inspections.csv).** Its quality score is 90.58, but a feature copies every target label. The copy would make a model look better than it is. Review individual findings before trusting a score.
 
 ## Install from source

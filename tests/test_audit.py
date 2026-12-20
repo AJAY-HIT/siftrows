@@ -17,7 +17,9 @@ def flags(report):
 
 class AuditTests(unittest.TestCase):
     def setUp(self):
-        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
         self.file = self.folder / "input.csv"
         self.file.write_text("id,x,y\n001,2,yes\n002, ,no\n002, ,no\n", encoding="utf-8")
 
