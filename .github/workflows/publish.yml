@@ -1,0 +1,107 @@
+name: Publish SiftRows to PyPI
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified SiftRows 0.1.0 release to production PyPI
+        type: boolean
+        default: false
+        required: true
+
+permissions: {}
+
+# Pin the two distributions from the reviewed v0.1.0 release (run 50609312858).
+env:
+  SHA256SUMS: |
+    dcbfa60da239015e20cf39baeda10ecf7992c2500de4102ac9a7c2db5d38d539  dist/siftrows-0.1.0-py3-none-any.whl
+    9b381b2321aebf8c6f2f62137a12777e25adc08132007f232863a2d7761262be  dist/siftrows-0.1.0.tar.gz
+
+jobs:
+  verify:
+    if: github.repository == 'AJAY-HIT/siftrows' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Download only the reviewed release files
+        run: |
+          set -euo pipefail
+          mkdir dist
+          for file in siftrows-0.1.0-py3-none-any.whl siftrows-0.1.0.tar.gz; do
+            curl -fsSL --retry 3 -o "dist/$file" "https://github.com/AJAY-HIT/siftrows/releases/download/v0.1.0/$file"
+          done
+          printf '%s' "$SHA256SUMS" | sha256sum --check --strict -
+      - name: Validate distribution metadata and installed command
+        run: |
+          python3 -m venv check
+          check/bin/python -m pip install --quiet twine dist/*.whl
+          check/bin/python -m twine check --strict dist/*
+          check/bin/siftrows --help
+      - name: Check for an existing PyPI project before the first upload
+        run: |
+          code=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' https://pypi.org/pypi/siftrows/json)
+          case "$code" in
+            404) echo 'No public PyPI listing found. PyPI checks the name at registration.' ;;
+            200) echo 'SiftRows already exists on PyPI. Check ownership and version before proceeding.'; exit 1 ;;
+            *) echo "PyPI returned HTTP $code. Aborting."; exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: checked-distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment:
+      name: pypi
+      url: https://pypi.org/project/siftrows/0.1.0/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: checked-distributions
+          path: dist/
+      - name: Check the final upload set
+        run: |
+          test "$(find dist -mindepth 1 | wc -l)" -eq 2
+          printf '%s' "$SHA256SUMS" | sha256sum --check --strict -
+      - name: Publish via PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  confirm:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Compare both PyPI file hashes with the pinned release
+        run: |
+          curl -fsS --retry 6 --retry-all-errors --retry-delay 10 https://pypi.org/pypi/siftrows/0.1.0/json -o metadata.json
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          expected = {}
+          for line in os.environ['SHA256SUMS'].strip().splitlines():
+              sha, path = line.split()
+              expected[Path(path).name] = sha
+          files = json.loads(Path("metadata.json").read_text())["urls"]
+          actual = {f["filename"]: f["digests"]["sha256"] for f in files}
+          if actual != expected:
+              raise SystemExit("PyPI files differ from the reviewed release. Check the project before retrying.")
+          print("Verified both SiftRows distributions on PyPI.")
+          PY
+      - name: Install the public version and run the command
+        run: |
+          python3 -m venv public
+          public/bin/python -m pip install --index-url https://pypi.org/simple --no-cache-dir --only-binary=:all: siftrows==0.1.0
+          public/bin/siftrows --help
