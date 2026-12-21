@@ -96,10 +96,12 @@ Both tables have complete, unique rows. Only the second has a column that gives 
 | Missing values | Empty or whitespace-only cells and pandas nulls. Literal strings such as NA are retained. |
 | Duplicate rows | Repeated rows after trimming surrounding whitespace and converting values to strings. Leading zeros in CSV identifiers remain distinct. |
 | Mixed or constant columns | Numeric and text values together, or a single nonmissing value. |
-| IQR outliers | Finite numeric features with at least four observations, outside the 1.5×IQR fences. Some legitimate rare values will be flagged. |
+| IQR outliers | Values outside the 1.5×IQR fences for numeric features with at least four finite observations. The development version skips this check when every finite value is 0 or 1. |
 | Correlated features | Absolute Pearson correlation at least 0.95 by default, with at least three jointly observed values. |
 | Potential target leakage | Exact copies of a varying target, or numeric relationships above the correlation threshold. Inspect feature availability at prediction time. |
 | Class imbalance | The largest class reaches 90% of labeled rows by default. Use a classification label as the optional target. |
+
+**Binary flags.** In version 0.1.0, ten zeros and two ones in an alarm column put both quartiles at zero, so both alarms trigger an outlier warning. The development version treats 0 and 1 as valid states and still checks for missing values, correlations and label leakage. A feature with ten zeros and two readings of 99 still gets two IQR flags.
 
 **Score** = 100 × (1 − missing cells / total cells) × (1 − duplicate rows / total rows). This measures completeness and row uniqueness only. A perfect score can still hide leakage or bias.
 

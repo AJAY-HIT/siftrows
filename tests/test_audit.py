@@ -77,6 +77,37 @@ class AuditTests(unittest.TestCase):
         r = analyze(pd.DataFrame({"value":[1,2,3,4,99]}))
         self.assertEqual(r.data["columns"][0]["outliers"],1)
 
+    def test_rare_alarm_does_not_fail_strict_csv_audit(self):
+        # Unique IDs isolate the IQR check from duplicate-row detection.
+        df = pd.DataFrame({"id": range(12), "alarm": [0] * 10 + [1, 1]})
+        df.to_csv(self.file, index=False)
+        output = self.folder / "audit.json"
+        self.assertEqual(self.cli("--fail-on-findings", "-o", output), 0)
+        audit = json.loads(output.read_text())
+        self.assertEqual(audit["findings"], [])
+        self.assertEqual(audit["columns"][1]["outliers"], 0)
+
+    def test_binary_iqr_exemption_preserves_data_quality_warnings(self):
+        values = ["1", "1.0"] * 5 + ["0.0", "0", None, "inf"]
+        report = analyze(pd.DataFrame({"alarm": values}))
+        self.assertEqual(report.data["columns"][0]["outliers"], 0)
+        self.assertNotIn("IQR outliers", flags(report))
+        self.assertTrue({"Non-finite", "Missing values"} <= flags(report))
+
+    def test_binary_features_still_participate_in_leakage_checks(self):
+        y = [0] * 10 + [1]
+        df = pd.DataFrame({"copy": y, "inverse": [1 - v for v in y], "target": y})
+        report = analyze(df, target="target")
+        self.assertNotIn("IQR outliers", flags(report))
+        self.assertTrue({"Target copy", "Possible leakage", "Class imbalance"} <= flags(report))
+
+    def test_zero_iqr_still_flags_non_binary_measurements(self):
+        for reading in (99, 0.5):
+            with self.subTest(reading=reading):
+                report = analyze(pd.DataFrame({"sensor": [0] * 10 + [reading]}))
+                self.assertEqual(report.data["columns"][0]["outliers"], 1)
+                self.assertIn("IQR outliers", flags(report))
+
     def test_duplicates_do_not_imply_leakage(self):
         r = analyze(pd.DataFrame({"a":[1,1,1], "b":[1,1,1]}),target="b")
         self.assertIn("Single class",flags(r))

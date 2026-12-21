@@ -37,6 +37,16 @@ def _read(source):
     return frame
 
 
+def _iqr_outliers(observed):
+    """Count IQR outliers among a feature's finite numeric observations."""
+    # A rare 0 or 1 is a valid flag state even when both quartiles coincide.
+    if observed.isin([0, 1]).all():
+        return 0
+    q1, q3 = observed.quantile([0.25, 0.75])
+    spread = q3 - q1
+    return int(((observed < q1 - 1.5 * spread) | (observed > q3 + 1.5 * spread)).sum())
+
+
 def analyze(source, *, target=None, correlation=0.95, imbalance=0.90):
     """Inspect a UTF-8 CSV path or DataFrame. Optional target is categorical."""
     if not 0 < correlation <= 1 or not 0.5 <= imbalance <= 1:
@@ -72,12 +82,9 @@ def analyze(source, *, target=None, correlation=0.95, imbalance=0.90):
         kind = "text" if present else "empty"
         if count and count + bad == present:
             kind = "numeric"
-            clean = values.where(finite)
-            numeric[name] = clean
+            numeric[name] = values.where(finite)
             if count >= 4 and name != target:
-                q1, q3 = clean.quantile([0.25, 0.75])
-                spread = q3 - q1
-                outliers = int(((clean < q1-1.5*spread) | (clean > q3+1.5*spread)).sum())
+                outliers = _iqr_outliers(values[finite])
                 if outliers:
                     warn("IQR outliers", [name], f"{outliers} outside 1.5 IQR fences. Review before removal.")
         elif count and count + bad < present:
