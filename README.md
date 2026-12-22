@@ -51,7 +51,7 @@ report.export_json("review.json")
 report.export_pdf("review.pdf")
 ```
 
-A pandas DataFrame is also accepted. The API export methods write the supplied path directly. Use a separate output path. The CLI requires `--force` to replace an existing report and rejects input-file aliases.
+A pandas DataFrame is also accepted. The API export methods write the supplied path directly. Use a separate output path. The CLI requires `--force` to replace an existing report and rejects input-file aliases. The development version also rejects existing hard-linked report files, even with `--force`, to avoid overwriting files that share the same underlying file. Choose a new output path instead.
 
 ## Experiment with 4,800 simulated inspections
 

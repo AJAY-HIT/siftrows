@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reject existing hard-linked CLI report files before writing, even with `--force`, to avoid overwriting other file paths.
+
 ## 0.1.0 — 2026-12-20
 
 - Analyze CSV paths and pandas DataFrames locally.

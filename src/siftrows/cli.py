@@ -23,6 +23,9 @@ def main(argv=None):
                 raise ValueError("Cannot overwrite the input file.")
             if path.resolve() in outputs or path.is_symlink() or (path.exists() and not args.force):
                 raise ValueError(f"Output already exists, is a link or is repeated: {path}")
+            # Writing through a hard link would also overwrite its other names.
+            if path.is_file() and path.stat().st_nlink > 1:
+                raise ValueError(f"Output has multiple hard links: {path}")
             outputs.add(path.resolve())
         report = analyze(args.csv, target=args.target)
         for path in args.output:

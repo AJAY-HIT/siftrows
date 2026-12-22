@@ -123,3 +123,47 @@ class AuditTests(unittest.TestCase):
         data = self.file.read_bytes()
         self.assertEqual(self.cli("-o",self.file,"--force"),2)
         self.assertEqual(self.file.read_bytes(),data)
+
+    def hardlink(self, path, target):
+        try:
+            path.hardlink_to(target)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"Hard links unavailable: {exc}")
+
+    def test_force_rejects_hardlinked_output_before_writing(self):
+        original = self.folder / "keep.txt"
+        original.write_bytes(b"keep this file")
+        alias = self.folder / "report.json"
+        self.hardlink(alias, original)
+        earlier = self.folder / "report.html"
+        earlier.write_bytes(b"keep the earlier report too")
+        self.assertEqual(self.cli("--force", "-o", earlier, "-o", alias), 2)
+        self.assertEqual(original.read_bytes(), b"keep this file")
+        self.assertEqual(alias.read_bytes(), b"keep this file")
+        self.assertEqual(earlier.read_bytes(), b"keep the earlier report too")
+
+    def test_force_rejects_two_hardlinked_report_paths(self):
+        json_path = self.folder / "report.json"
+        json_path.write_bytes(b"original report")
+        html_path = self.folder / "report.html"
+        self.hardlink(html_path, json_path)
+        self.assertEqual(self.cli("--force", "-o", json_path, "-o", html_path), 2)
+        self.assertEqual(json_path.read_bytes(), b"original report")
+        self.assertEqual(html_path.read_bytes(), b"original report")
+
+    def test_force_rejects_hardlink_to_input(self):
+        alias = self.folder / "report.json"
+        self.hardlink(alias, self.file)
+        before = self.file.read_bytes()
+        self.assertEqual(self.cli("--force", "-o", alias), 2)
+        self.assertEqual(self.file.read_bytes(), before)
+        self.assertEqual(alias.read_bytes(), before)
+
+    def test_force_replaces_independent_report_files(self):
+        json_path = self.folder / "report.json"
+        html_path = self.folder / "report.html"
+        for path in (json_path, html_path):
+            path.write_bytes(b"original report")
+        self.assertEqual(self.cli("--force", "-o", json_path, "-o", html_path), 0)
+        self.assertEqual(json.loads(json_path.read_text())["rows"], 3)
+        self.assertTrue(html_path.read_text().startswith("<!doctype html>"))
