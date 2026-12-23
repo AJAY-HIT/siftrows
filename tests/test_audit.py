@@ -1,9 +1,11 @@
 import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -167,3 +169,35 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(self.cli("--force", "-o", json_path, "-o", html_path), 0)
         self.assertEqual(json.loads(json_path.read_text())["rows"], 3)
         self.assertTrue(html_path.read_text().startswith("<!doctype html>"))
+
+    def test_invalid_report_destination_preserves_earlier_report(self):
+        earlier = self.folder / "report.json"
+        directory = self.folder / "directory.html"
+        directory.mkdir()
+        file_parent = self.folder / "not-a-directory"
+        file_parent.write_bytes(b"not a directory")
+        for invalid in (directory, self.folder / "missing" / "report.html",
+                        file_parent / "report.html"):
+            with self.subTest(invalid=invalid):
+                earlier.write_bytes(b"previous report")
+                self.assertEqual(self.cli("--force", "-o", earlier, "-o", invalid), 2)
+                self.assertEqual(earlier.read_bytes(), b"previous report")
+
+    def test_missing_output_parent_prevents_partial_new_reports(self):
+        earlier = self.folder / "report.json"
+        missing = self.folder / "missing" / "report.html"
+        self.assertEqual(self.cli("-o", earlier, "-o", missing), 2)
+        self.assertFalse(earlier.exists())
+        self.assertFalse(missing.parent.exists())
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "Named pipes are unavailable")
+    def test_force_rejects_named_pipe_before_auditing(self):
+        pipe = self.folder / "report.json"
+        try:
+            os.mkfifo(pipe)
+        except OSError as exc:
+            self.skipTest(f"Named pipes unavailable: {exc}")
+        # Never attempt to open the pipe: an accidental write could hang.
+        with patch("siftrows.cli.analyze", side_effect=AssertionError("Invalid destination reached audit")):
+            self.assertEqual(self.cli("--force", "-o", pipe), 2)
+        self.assertTrue(pipe.is_fifo())

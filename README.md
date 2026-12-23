@@ -53,6 +53,8 @@ report.export_pdf("review.pdf")
 
 A pandas DataFrame is also accepted. The API export methods write the supplied path directly. Use a separate output path. The CLI requires `--force` to replace an existing report and rejects input-file aliases. The development version also rejects existing hard-linked report files, even with `--force`, to avoid overwriting files that share the same underlying file. Choose a new output path instead.
 
+In the development version, all CLI report destinations must be regular files or new filenames in existing directories. Invalid paths (such as directories, missing parent folders or named pipes) are rejected before any report is written. This preflight check is not a transactional export: disk errors or filesystem changes during writing can still leave partial results.
+
 ## Experiment with 4,800 simulated inspections
 
 [Bearing Lab](https://github.com/AJAY-HIT/predictive-maintenance-industrial-machinery) generates sensor readings for 100 fictional machines. Try adding the answer to the model inputs by mistake. Will the score change?

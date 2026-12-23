@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject existing hard-linked CLI report files before writing, even with `--force`, to avoid overwriting other file paths.
+- Reject invalid output destinations (missing or non-directory parents and non-regular files) before writing any CLI reports.
 
 ## 0.1.0 — 2026-12-20
 

@@ -19,10 +19,14 @@ def main(argv=None):
         for path in args.output:
             if path.suffix.lower() not in {".json", ".html", ".pdf"}:
                 raise ValueError("Report must use .json, .html or .pdf.")
+            if not path.parent.is_dir():
+                raise ValueError(f"Output parent must be an existing directory: {path.parent}")
             if path.resolve() == args.csv.resolve() or (path.exists() and path.samefile(args.csv)):
                 raise ValueError("Cannot overwrite the input file.")
             if path.resolve() in outputs or path.is_symlink() or (path.exists() and not args.force):
                 raise ValueError(f"Output already exists, is a link or is repeated: {path}")
+            if path.exists() and not path.is_file():
+                raise ValueError(f"Output must be a regular file: {path}")
             # Writing through a hard link would also overwrite its other names.
             if path.is_file() and path.stat().st_nlink > 1:
                 raise ValueError(f"Output has multiple hard links: {path}")
