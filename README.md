@@ -55,6 +55,8 @@ A pandas DataFrame is also accepted. The API export methods write the supplied p
 
 In the development version, all CLI report destinations must be regular files or new filenames in existing directories. Invalid paths (such as directories, missing parent folders or named pipes) are rejected before any report is written. This preflight check is not a transactional export: disk errors or filesystem changes during writing can still leave partial results.
 
+The development CLI rejects symbolic links as output paths, and treats circular input or output links as file errors (exit code 2). A normal symbolic link to an input CSV can still be read.
+
 ## Experiment with 4,800 simulated inspections
 
 [Bearing Lab](https://github.com/AJAY-HIT/predictive-maintenance-industrial-machinery) generates sensor readings for 100 fictional machines. Try adding the answer to the model inputs by mistake. Will the score change?

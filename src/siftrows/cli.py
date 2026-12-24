@@ -5,6 +5,14 @@ from pathlib import Path
 from .audit import analyze
 
 
+def _resolve(path):
+    try:
+        return path.resolve()
+    except RuntimeError as exc:
+        # Python 3.10–3.12 can raise RuntimeError for a symbolic-link loop.
+        raise ValueError(f"Cannot resolve path: {path}") from exc
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check a local UTF-8 CSV before modeling.")
     parser.add_argument("csv", type=Path)
@@ -21,16 +29,19 @@ def main(argv=None):
                 raise ValueError("Report must use .json, .html or .pdf.")
             if not path.parent.is_dir():
                 raise ValueError(f"Output parent must be an existing directory: {path.parent}")
-            if path.resolve() == args.csv.resolve() or (path.exists() and path.samefile(args.csv)):
+            if path.is_symlink():
+                raise ValueError(f"Output must not be a symbolic link: {path}")
+            resolved = _resolve(path)
+            if resolved == _resolve(args.csv) or (path.exists() and path.samefile(args.csv)):
                 raise ValueError("Cannot overwrite the input file.")
-            if path.resolve() in outputs or path.is_symlink() or (path.exists() and not args.force):
+            if resolved in outputs or (path.exists() and not args.force):
                 raise ValueError(f"Output already exists, is a link or is repeated: {path}")
             if path.exists() and not path.is_file():
                 raise ValueError(f"Output must be a regular file: {path}")
             # Writing through a hard link would also overwrite its other names.
             if path.is_file() and path.stat().st_nlink > 1:
                 raise ValueError(f"Output has multiple hard links: {path}")
-            outputs.add(path.resolve())
+            outputs.add(resolved)
         report = analyze(args.csv, target=args.target)
         for path in args.output:
             getattr(report, "export_" + path.suffix[1:].lower())(path)

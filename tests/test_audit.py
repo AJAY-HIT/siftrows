@@ -201,3 +201,41 @@ class AuditTests(unittest.TestCase):
         with patch("siftrows.cli.analyze", side_effect=AssertionError("Invalid destination reached audit")):
             self.assertEqual(self.cli("--force", "-o", pipe), 2)
         self.assertTrue(pipe.is_fifo())
+
+    def symlink(self, path, target):
+        try:
+            path.symlink_to(target)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"Symbolic links unavailable: {exc}")
+
+    def test_output_symlink_loop_is_file_error_before_writing(self):
+        earlier = self.folder / "first.json"
+        earlier.write_bytes(b"previous report")
+        loop = self.folder / "loop.html"
+        self.symlink(loop, loop.name)
+        self.assertEqual(self.cli("--force", "-o", earlier, "-o", loop), 2)
+        self.assertEqual(earlier.read_bytes(), b"previous report")
+        self.assertTrue(loop.is_symlink())
+
+    def test_input_symlink_loop_is_file_error(self):
+        loop = self.folder / "loop.csv"
+        self.symlink(loop, loop.name)
+        self.file = loop
+        output = self.folder / "report.json"
+        self.assertEqual(self.cli(), 2)
+        self.assertEqual(self.cli("-o", output), 2)
+        self.assertFalse(output.exists())
+
+    def test_input_symlink_allowed_but_output_symlink_rejected(self):
+        alias = self.folder / "alias.csv"
+        self.symlink(alias, self.file.name)
+        original = self.file.read_bytes()
+        self.file = alias
+        output = self.folder / "report.json"
+        self.assertEqual(self.cli("-o", output), 0)
+        before = output.read_bytes()
+        linked_output = self.folder / "linked.json"
+        self.symlink(linked_output, output.name)
+        self.assertEqual(self.cli("--force", "-o", linked_output), 2)
+        self.assertEqual(output.read_bytes(), before)
+        self.assertEqual(self.file.read_bytes(), original)
