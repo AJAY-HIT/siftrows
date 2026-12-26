@@ -103,6 +103,38 @@ Both tables have complete, unique rows. Only the second has a column that gives 
 
 **Score** = 100 × (1 − missing cells / total cells) × (1 − duplicate rows / total rows). This measures completeness and row uniqueness only. A perfect score can still hide leakage or bias.
 
+### Check a suspected label copy with missing cells
+
+The exact target-copy check compares entire columns, including missing-value positions. If a copied categorical feature has a blank where the target has a label, the exact-copy warning can be absent. For example:
+
+```python
+import pandas as pd
+from siftrows import analyze
+
+data = pd.DataFrame({"id": range(12), "label": ["fault", "normal"] * 6})
+data["candidate"] = data["label"].copy()
+data.loc[0, "candidate"] = None
+report = analyze(data, target="label")
+print([finding["check"] for finding in report.findings])
+
+# Compare only rows where both the candidate feature and label are observed.
+pair = data[["candidate", "label"]].astype("string")
+pair = pair.apply(lambda col: col.str.strip().replace("", pd.NA))
+joint = pair.dropna()
+print("Matching pairs:", int(joint["candidate"].eq(joint["label"]).sum()), "of", len(joint))
+print("Labeled rows covered:", len(joint), "of", int(pair["label"].notna().sum()))
+print("Distinct labels in overlap:", joint["label"].nunique())
+```
+
+```text
+['Missing values']
+Matching pairs: 11 of 11
+Labeled rows covered: 11 of 12
+Distinct labels in overlap: 2
+```
+
+Replace `data` and the column names with your own DataFrame and suspected feature. The additional comparison is a manual diagnostic, not an automatic leakage warning. Check the number of paired observations, coverage, class diversity and feature provenance together. Perfect agreement on only two rows or only one class is weak evidence; class imbalance and chance agreement can also mislead. Investigate when the feature was generated and whether it is available at prediction time before deciding to remove it. The comparison works on a separate table and does not modify the source data.
+
 ## Automation
 
 Use `siftrows input.csv --fail-on-findings -o audit.json`. Exit codes are 0 for success, 1 when the flag is set and a finding exists, and 2 for invalid input or file errors. For a selective policy, inspect report.findings in Python instead of failing on every warning.
