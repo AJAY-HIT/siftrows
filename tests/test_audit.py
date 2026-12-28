@@ -91,6 +91,24 @@ class AuditTests(unittest.TestCase):
         self.assertIn("Possible leakage",flags(analyze(df,target="y")))
         self.assertIn("Correlated pair",flags(analyze(df)))
 
+    def test_correlation_pairs_preserve_threshold_order_and_leakage(self):
+        df = pd.DataFrame({
+            "a": [1, 2, 3, 4], "b": [-1, -2, -3, -4],
+            "constant": [2] * 4, "sparse": [1, 2, None, None],
+            "c": [1, 2, 3, 4], "target": [1, 2, 3, 4],
+        })
+        report = analyze(df, target="target", correlation=1)
+        pairs = [(f["check"], f["columns"]) for f in report.findings
+                 if f["check"] in ("Correlated pair", "Possible leakage", "Target copy")]
+        self.assertEqual(pairs, [
+            ("Target copy", ["a", "target"]),
+            ("Target copy", ["c", "target"]),
+            ("Correlated pair", ["a", "b"]),
+            ("Correlated pair", ["a", "c"]),
+            ("Correlated pair", ["b", "c"]),
+            ("Possible leakage", ["b", "target"]),
+        ])
+
     def test_imbalance_inclusive(self):
         r = analyze(pd.DataFrame({"y":["a"]*9+["b",None]}),target="y")
         self.assertIn("Class imbalance",flags(r))

@@ -101,15 +101,17 @@ def analyze(source, *, target=None, correlation=0.95, imbalance=0.90):
 
     if len(numeric) >= 2:
         matrix = pd.DataFrame(numeric).corr(min_periods=3)
+        coefficients = matrix.to_numpy(copy=False)
         for i, a in enumerate(matrix):
-            for b in matrix.columns[:i]:
-                value = matrix.at[a, b]
-                if abs(value) >= correlation:
-                    is_target = target in (a, b)
-                    if is_target and df[a].equals(df[b]):
-                        continue
-                    label = "Possible leakage" if is_target else "Correlated pair"
-                    warn(label, [b, a], f"Pearson r = {value:.3f}. Check timing and provenance.")
+            # Filter each lower-triangle row without a Python lookup for every pair.
+            for j in np.flatnonzero(np.abs(coefficients[i, :i]) >= correlation):
+                b = matrix.columns[j]
+                value = coefficients[i, j]
+                is_target = target in (a, b)
+                if is_target and df[a].equals(df[b]):
+                    continue
+                label = "Possible leakage" if is_target else "Correlated pair"
+                warn(label, [b, a], f"Pearson r = {value:.3f}. Check timing and provenance.")
     score = round(100 * (1 - missing/(n*width)) * (1 - duplicates/n), 2)
     return Report(dict(rows=n, width=width, missing=missing, duplicates=duplicates,
                        score=score, target=target, columns=columns, findings=findings))
